@@ -1,0 +1,92 @@
+import logging
+from uuid import uuid4
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+
+from app.config import AzureConfigurationError, Settings
+from app.evaluation import evaluate_answer
+from app.ingestion import DocumentProcessingError, SUPPORTED_EXTENSIONS
+from app.rag import answer_question, ingest_document
+
+logging.basicConfig(level=logging.INFO)
+app = FastAPI(title="Agentic RAG Document Assistant")
+
+
+class QuestionRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+
+
+class EvaluationRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+    answer: str = Field(min_length=1, max_length=10000)
+    contexts: list[str] = Field(min_length=1)
+    reference: str = Field(min_length=1, max_length=10000)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/documents")
+async def upload_document(file: UploadFile = File(...)) -> dict[str, object]:
+    original_filename = file.filename or ""
+    extension = (
+        "." + original_filename.rsplit(".", 1)[-1].lower()
+        if "." in original_filename
+        else ""
+    )
+    if extension not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX documents are supported.")
+
+    settings = Settings.from_env()
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    document_id = str(uuid4())
+    stored_path = settings.upload_dir / f"{document_id}{extension}"
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="The uploaded document is empty.")
+
+    stored_path.write_bytes(content)
+    try:
+        chunk_count = ingest_document(stored_path, original_filename, document_id, settings)
+    except DocumentProcessingError as error:
+        stored_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except AzureConfigurationError as error:
+        stored_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+    return {
+        "document_id": document_id,
+        "filename": original_filename,
+        "chunks_indexed": chunk_count,
+    }
+
+
+@app.post("/ask")
+def ask_question(request: QuestionRequest) -> dict[str, object]:
+    try:
+        return answer_question(request.question, Settings.from_env())
+    except AzureConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.post("/evaluate")
+def evaluate(request: EvaluationRequest) -> dict[str, object]:
+    try:
+        scores = evaluate_answer(
+            request.question,
+            request.answer,
+            request.contexts,
+            request.reference,
+            Settings.from_env(),
+        )
+    except AzureConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"scores": scores}
