@@ -3,7 +3,21 @@ import os
 import requests
 import streamlit as st
 
-API_URL = os.getenv("RAG_API_URL", "http://localhost:8000")
+API_URL = os.getenv("RAG_API_URL", "http://localhost:8000").rstrip("/")
+
+
+def _request_error_detail(error: requests.RequestException) -> str:
+    response = error.response
+    if response is not None:
+        try:
+            detail = response.json().get("detail")
+        except (AttributeError, ValueError):
+            detail = None
+        if detail:
+            return str(detail)
+        if response.text:
+            return response.text
+    return str(error)
 
 st.set_page_config(page_title="Document RAG Assistant", page_icon="📚")
 st.title("Document RAG Assistant")
@@ -36,13 +50,17 @@ with st.sidebar:
                     f"Indexed {result['filename']} ({result['chunks_indexed']} chunks)."
                 )
             except requests.RequestException as error:
-                st.error(f"Could not index {uploaded_file.name}: {error}")
+                st.error(
+                    f"Could not index {uploaded_file.name}: "
+                    f"{_request_error_detail(error)}"
+                )
 
 if "last_answer" not in st.session_state:
     st.session_state.last_answer = None
 
 question = st.text_input("Ask a question about your documents")
 if st.button("Ask", disabled=not question.strip()):
+    st.session_state.last_answer = None
     try:
         response = requests.post(
             f"{API_URL}/ask",
@@ -52,7 +70,7 @@ if st.button("Ask", disabled=not question.strip()):
         response.raise_for_status()
         st.session_state.last_answer = response.json()
     except requests.RequestException as error:
-        st.error(f"Question request failed: {error}")
+        st.error(f"Question request failed: {_request_error_detail(error)}")
 
 last_answer = st.session_state.last_answer
 if last_answer:
@@ -90,4 +108,4 @@ if last_answer:
                 response.raise_for_status()
                 st.json(response.json()["scores"])
             except requests.RequestException as error:
-                st.error(f"Evaluation failed: {error}")
+                st.error(f"Evaluation failed: {_request_error_detail(error)}")

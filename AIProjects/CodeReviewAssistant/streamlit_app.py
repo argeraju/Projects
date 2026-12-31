@@ -3,7 +3,21 @@ import os
 import requests
 import streamlit as st
 
-API_URL = os.getenv("CODE_REVIEW_API_URL", "http://localhost:8000")
+API_URL = os.getenv("CODE_REVIEW_API_URL", "http://localhost:8000").rstrip("/")
+
+
+def _request_error_detail(error: requests.RequestException) -> str:
+    response = error.response
+    if response is not None:
+        try:
+            detail = response.json().get("detail")
+        except (AttributeError, ValueError):
+            detail = None
+        if detail:
+            return str(detail)
+        if response.text:
+            return response.text
+    return str(error)
 
 st.set_page_config(page_title="AI Code Review Assistant", page_icon="🔎")
 st.title("AI Code Review Assistant")
@@ -34,8 +48,7 @@ if st.button("Review code", disabled=uploaded_file is None):
         response.raise_for_status()
         st.session_state["code_review"] = response.json()
     except requests.RequestException as error:
-        detail = error.response.text if error.response is not None else str(error)
-        st.error(f"Code review failed: {detail}")
+        st.error(f"Code review failed: {_request_error_detail(error)}")
 
 result = st.session_state.get("code_review")
 if result:

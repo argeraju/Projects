@@ -1,3 +1,4 @@
+import threading
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -23,15 +24,25 @@ def test_upload_saves_document_with_generated_filename(monkeypatch, tmp_path):
         embedding_deployment=None,
     )
     monkeypatch.setattr(api.Settings, "from_env", lambda: settings)
+    ingestion_threads = []
 
     def fake_ingest(file_path: Path, filename: str, document_id: str, _settings: Settings):
         assert file_path.parent == settings.upload_dir
         assert file_path.name == f"{document_id}.pdf"
         assert filename == "../policy.pdf"
         assert file_path.read_bytes() == b"PDF bytes"
+        ingestion_threads.append(threading.get_ident())
         return 3
 
     monkeypatch.setattr(api, "ingest_document", fake_ingest)
+    original_run_in_threadpool = api.run_in_threadpool
+    request_threads = []
+
+    async def tracked_run_in_threadpool(function, *args):
+        request_threads.append(threading.get_ident())
+        return await original_run_in_threadpool(function, *args)
+
+    monkeypatch.setattr(api, "run_in_threadpool", tracked_run_in_threadpool)
 
     response = client.post(
         "/documents",
@@ -41,6 +52,7 @@ def test_upload_saves_document_with_generated_filename(monkeypatch, tmp_path):
     assert response.status_code == 200
     assert response.json()["filename"] == "../policy.pdf"
     assert response.json()["chunks_indexed"] == 3
+    assert ingestion_threads[0] != request_threads[0]
 
 
 def test_upload_rejects_unsupported_file_type():
@@ -50,6 +62,21 @@ def test_upload_rejects_unsupported_file_type():
     )
 
     assert response.status_code == 415
+
+
+def test_upload_returns_bad_request_for_invalid_settings(monkeypatch):
+    def invalid_settings():
+        raise ValueError("RAG_CHUNK_SIZE must be greater than zero.")
+
+    monkeypatch.setattr(api.Settings, "from_env", invalid_settings)
+
+    response = client.post(
+        "/documents",
+        files={"file": ("policy.pdf", b"PDF bytes", "application/pdf")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "RAG_CHUNK_SIZE must be greater than zero."
 
 
 def test_ask_endpoint_returns_answer_sources_and_contexts(monkeypatch):

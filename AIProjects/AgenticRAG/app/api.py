@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.config import AzureConfigurationError, GroqConfigurationError, Settings
 from app.evaluation import evaluate_answer
@@ -40,7 +41,10 @@ async def upload_document(file: UploadFile = File(...)) -> dict[str, object]:
     if extension not in SUPPORTED_EXTENSIONS:
         raise HTTPException(status_code=415, detail="Only PDF and DOCX documents are supported.")
 
-    settings = Settings.from_env()
+    try:
+        settings = Settings.from_env()
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     document_id = str(uuid4())
     stored_path = settings.upload_dir / f"{document_id}{extension}"
@@ -49,14 +53,20 @@ async def upload_document(file: UploadFile = File(...)) -> dict[str, object]:
         raise HTTPException(status_code=400, detail="The uploaded document is empty.")
 
     stored_path.write_bytes(content)
+    ingestion_succeeded = False
     try:
-        chunk_count = ingest_document(stored_path, original_filename, document_id, settings)
+        chunk_count = await run_in_threadpool(
+            ingest_document, stored_path, original_filename, document_id, settings
+        )
     except DocumentProcessingError as error:
-        stored_path.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(error)) from error
     except AzureConfigurationError as error:
-        stored_path.unlink(missing_ok=True)
         raise HTTPException(status_code=503, detail=str(error)) from error
+    else:
+        ingestion_succeeded = True
+    finally:
+        if not ingestion_succeeded:
+            stored_path.unlink(missing_ok=True)
 
     return {
         "document_id": document_id,
