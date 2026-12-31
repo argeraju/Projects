@@ -14,10 +14,12 @@ def test_upload_saves_document_with_generated_filename(monkeypatch, tmp_path):
         chunk_size=1000,
         chunk_overlap=100,
         retrieval_k=4,
+        groq_api_key="test-key",
+        groq_api_base_url="https://api.groq.com/openai/v1",
+        groq_model="openai/gpt-oss-120b",
         azure_endpoint=None,
         azure_api_key=None,
         azure_api_version="2024-10-21",
-        chat_deployment=None,
         embedding_deployment=None,
     )
     monkeypatch.setattr(api.Settings, "from_env", lambda: settings)

@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,12 +14,39 @@ def settings() -> Settings:
         chunk_size=1000,
         chunk_overlap=100,
         retrieval_k=4,
+        groq_api_key="test-key",
+        groq_api_base_url="https://api.groq.com/openai/v1",
+        groq_model="openai/gpt-oss-120b",
         azure_endpoint=None,
         azure_api_key=None,
         azure_api_version="2024-10-21",
-        chat_deployment=None,
         embedding_deployment=None,
     )
+
+
+def test_chat_model_uses_groq_configuration(monkeypatch):
+    import app.rag
+
+    client_options = {}
+    client_marker = object()
+
+    def create_client(**kwargs):
+        client_options.update(kwargs)
+        return client_marker
+
+    monkeypatch.setitem(
+        sys.modules,
+        "langchain_openai",
+        SimpleNamespace(ChatOpenAI=create_client),
+    )
+
+    assert app.rag.get_chat_model(settings()) is client_marker
+    assert client_options == {
+        "model": "openai/gpt-oss-120b",
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key": "test-key",
+        "temperature": 0,
+    }
 
 
 def test_returns_abstention_when_no_documents_are_retrieved(monkeypatch):

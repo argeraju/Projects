@@ -1,6 +1,6 @@
 # LangGraph Multi-Agent Document Workflow
 
-A small document-analysis application using LangGraph, Azure OpenAI, FastAPI,
+A small document-analysis application using LangGraph, GroqCloud, FastAPI,
 Pydantic, and Streamlit. Upload a UTF-8 `.txt` document and inspect results from
 three sequential agents:
 
@@ -26,10 +26,9 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, and
-`AZURE_OPENAI_CHAT_DEPLOYMENT` to values for your Azure OpenAI resource. The
-deployment must support structured outputs. `AZURE_OPENAI_API_VERSION`
-defaults to `2024-10-21`. Keep `.env` private; `.env.example` contains
+Set `GROQ_API_KEY` to your GroqCloud API key. The endpoint and model default to
+`https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`, matching the
+Customer Support AI Agent project. Keep `.env` private; `.env.example` contains
 placeholders only.
 
 ## Run
@@ -60,12 +59,12 @@ characters. Documents are processed in memory and are not persisted.
 - `POST /analyze` — multipart upload with field name `file` and a `.txt` file.
 
 The response contains the `research`, `analysis`, and `review` structured
-outputs. Missing Azure configuration returns HTTP 503; invalid uploads have
+outputs. Missing Groq configuration returns HTTP 503; invalid uploads have
 specific 4xx responses; model/workflow failures return HTTP 502.
 
 ## Tests
 
-Tests use a fake structured chat model and do not call Azure OpenAI:
+Tests use a fake structured chat model and do not call GroqCloud:
 
 ```powershell
 python -m pytest

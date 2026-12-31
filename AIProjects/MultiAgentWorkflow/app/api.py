@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
-from app.config import AzureConfigurationError
+from app.config import GroqConfigurationError
 from app.models import AnalysisRun
 from app.workflow import WorkflowExecutionError, analyze_document
 
@@ -44,7 +44,7 @@ async def analyze(file: UploadFile = File(...)) -> AnalysisRun:
 
     try:
         return analyze_document(text)
-    except AzureConfigurationError as error:
+    except GroqConfigurationError as error:
         logger.error("%s", error)
         raise HTTPException(status_code=503, detail=str(error)) from error
     except WorkflowExecutionError as error:

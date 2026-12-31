@@ -8,6 +8,8 @@ from app.models import (
     ReviewOutput,
 )
 from app.workflow import build_workflow
+from app.config import Settings
+from app.workflow import _create_chat_model
 
 SOURCE = "Northwind opened a solar-powered warehouse in May 2025."
 
@@ -56,7 +58,8 @@ class FakeChatModel:
     def __init__(self):
         self.calls = []
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, method=None):
+        assert method == "function_calling"
         return FakeStructuredModel(schema, self.calls)
 
 
@@ -77,3 +80,27 @@ def test_workflow_runs_three_structured_agents_in_order_and_shares_state():
     assert result["review"].unsupported_claims == ["The warehouse employs 500 people."]
     for _, messages in model.calls:
         assert any(isinstance(message, HumanMessage) and SOURCE in message.content for message in messages)
+
+
+def test_chat_model_uses_groq_settings(monkeypatch):
+    settings = Settings(
+        groq_api_key="test-key",
+        groq_api_base_url="https://api.groq.com/openai/v1",
+        groq_model="openai/gpt-oss-120b",
+    )
+    client_options = {}
+    client_marker = object()
+
+    def create_client(**kwargs):
+        client_options.update(kwargs)
+        return client_marker
+
+    monkeypatch.setattr("langchain_openai.ChatOpenAI", create_client)
+
+    assert _create_chat_model(settings) is client_marker
+    assert client_options == {
+        "model": "openai/gpt-oss-120b",
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key": "test-key",
+        "temperature": 0,
+    }

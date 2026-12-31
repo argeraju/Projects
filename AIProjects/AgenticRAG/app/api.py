@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from app.config import AzureConfigurationError, Settings
+from app.config import AzureConfigurationError, GroqConfigurationError, Settings
 from app.evaluation import evaluate_answer
 from app.ingestion import DocumentProcessingError, SUPPORTED_EXTENSIONS
 from app.rag import answer_question, ingest_document
@@ -69,6 +69,8 @@ async def upload_document(file: UploadFile = File(...)) -> dict[str, object]:
 def ask_question(request: QuestionRequest) -> dict[str, object]:
     try:
         return answer_question(request.question, Settings.from_env())
+    except GroqConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
     except AzureConfigurationError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except ValueError as error:
@@ -86,6 +88,8 @@ def evaluate(request: EvaluationRequest) -> dict[str, object]:
             Settings.from_env(),
         )
     except AzureConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except GroqConfigurationError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

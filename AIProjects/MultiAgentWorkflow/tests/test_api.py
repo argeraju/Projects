@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app import api
-from app.config import AzureConfigurationError
+from app.config import GroqConfigurationError
 from app.models import (
     AnalysisOutput,
     AnalysisRun,
@@ -64,9 +64,9 @@ def test_analyze_rejects_non_text_and_empty_documents():
     assert empty.status_code == 400
 
 
-def test_analyze_returns_service_unavailable_when_azure_is_not_configured(monkeypatch):
+def test_analyze_returns_service_unavailable_when_groq_is_not_configured(monkeypatch):
     def missing_configuration(_):
-        raise AzureConfigurationError("Set the required Azure OpenAI settings.")
+        raise GroqConfigurationError("Set the required Groq settings.")
 
     monkeypatch.setattr(api, "analyze_document", missing_configuration)
 
@@ -77,4 +77,4 @@ def test_analyze_returns_service_unavailable_when_azure_is_not_configured(monkey
         )
 
     assert response.status_code == 503
-    assert "Azure OpenAI settings" in response.json()["detail"]
+    assert "Groq settings" in response.json()["detail"]

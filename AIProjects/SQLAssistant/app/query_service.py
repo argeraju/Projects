@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any
 
-from openai import APIError, AzureOpenAI
+from openai import APIError, OpenAI
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import config
@@ -39,21 +39,19 @@ class AIResponseError(RuntimeError):
     pass
 
 
-def _create_client() -> AzureOpenAI:
+def _create_client() -> OpenAI:
     settings = {
-        "AZURE_OPENAI_ENDPOINT": config.AZURE_OPENAI_ENDPOINT,
-        "AZURE_OPENAI_API_KEY": config.AZURE_OPENAI_API_KEY,
-        "AZURE_OPENAI_DEPLOYMENT": config.AZURE_OPENAI_DEPLOYMENT,
+        "GROQ_API_KEY": config.GROQ_API_KEY,
+        "GROQ_MODEL": config.GROQ_MODEL,
     }
     missing = [name for name, value in settings.items() if not value]
     if missing:
         raise AIConfigurationError(
-            "Azure OpenAI is not configured. Set: " + ", ".join(missing)
+            "Groq is not configured. Set: " + ", ".join(missing)
         )
-    return AzureOpenAI(
-        azure_endpoint=config.AZURE_OPENAI_ENDPOINT,
-        api_key=config.AZURE_OPENAI_API_KEY,
-        api_version=config.AZURE_OPENAI_API_VERSION,
+    return OpenAI(
+        base_url=config.GROQ_API_BASE_URL,
+        api_key=config.GROQ_API_KEY,
     )
 
 
@@ -64,7 +62,7 @@ def generate_query(question: str, client: Any = None) -> dict[str, str]:
 
     try:
         response = client.chat.completions.create(
-            model=config.AZURE_OPENAI_DEPLOYMENT,
+            model=config.GROQ_MODEL,
             messages=[
                 {
                     "role": "system",
@@ -109,7 +107,7 @@ def generate_query(question: str, client: Any = None) -> dict[str, str]:
         TypeError,
         json.JSONDecodeError,
     ) as error:
-        logger.exception("Azure OpenAI SQL generation failed")
+        logger.exception("Groq SQL generation failed")
         raise AIResponseError("The AI service could not generate a query.") from error
 
     validated_sql = validate_select(

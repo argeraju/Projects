@@ -6,12 +6,22 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-_env_file = PROJECT_ROOT / ".env"
-if _env_file.is_file():
-    load_dotenv(_env_file)
+
+def _load_environment(project_root: Path) -> None:
+    env_file = project_root / ".env.dev"
+    if not env_file.is_file():
+        env_file = project_root / ".env"
+    load_dotenv(env_file)
+
+
+_load_environment(PROJECT_ROOT)
 
 
 class AzureConfigurationError(ValueError):
+    pass
+
+
+class GroqConfigurationError(ValueError):
     pass
 
 
@@ -21,10 +31,12 @@ class Settings:
     chunk_size: int
     chunk_overlap: int
     retrieval_k: int
+    groq_api_key: str | None
+    groq_api_base_url: str
+    groq_model: str
     azure_endpoint: str | None
     azure_api_key: str | None
     azure_api_version: str
-    chat_deployment: str | None
     embedding_deployment: str | None
 
     @classmethod
@@ -48,10 +60,15 @@ class Settings:
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
             retrieval_k=retrieval_k,
+            groq_api_key=os.getenv("GROQ_API_KEY"),
+            groq_api_base_url=os.getenv(
+                "GROQ_API_BASE_URL",
+                "https://api.groq.com/openai/v1",
+            ),
+            groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
             azure_api_key=os.getenv("AZURE_OPENAI_API_KEY"),
             azure_api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21"),
-            chat_deployment=os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT"),
             embedding_deployment=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT"),
         )
 
@@ -63,18 +80,31 @@ class Settings:
     def chroma_dir(self) -> Path:
         return self.data_dir / "chroma"
 
-    def require_azure_configuration(self) -> None:
+    def require_groq_configuration(self) -> None:
+        missing = [
+            name
+            for name, value in (
+                ("GROQ_API_KEY", self.groq_api_key),
+                ("GROQ_MODEL", self.groq_model),
+            )
+            if not value
+        ]
+        if missing:
+            raise GroqConfigurationError(
+                "Set the required Groq settings: " + ", ".join(missing)
+            )
+
+    def require_embedding_configuration(self) -> None:
         missing = [
             name
             for name, value in (
                 ("AZURE_OPENAI_ENDPOINT", self.azure_endpoint),
                 ("AZURE_OPENAI_API_KEY", self.azure_api_key),
-                ("AZURE_OPENAI_CHAT_DEPLOYMENT", self.chat_deployment),
                 ("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", self.embedding_deployment),
             )
             if not value
         ]
         if missing:
             raise AzureConfigurationError(
-                "Set the required Azure OpenAI settings: " + ", ".join(missing)
+                "Set the required Azure OpenAI embedding settings: " + ", ".join(missing)
             )

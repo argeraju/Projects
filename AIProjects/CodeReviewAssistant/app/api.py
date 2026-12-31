@@ -5,7 +5,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from openai import OpenAIError
 from starlette.concurrency import run_in_threadpool
 
-from app.config import AzureConfigurationError, Settings
+from app.config import GroqConfigurationError, Settings
 from app.models import ReviewResponse
 from app.reviewer import ReviewExecutionError, render_markdown, review_code
 
@@ -60,7 +60,7 @@ async def review_file(file: UploadFile = File(...)) -> ReviewResponse:
         report = await run_in_threadpool(
             review_code, source, filename, Settings.from_env()
         )
-    except AzureConfigurationError as error:
+    except GroqConfigurationError as error:
         logger.error("%s", error)
         raise HTTPException(status_code=503, detail=str(error)) from error
     except (ReviewExecutionError, OpenAIError) as error:

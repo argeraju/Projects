@@ -1,7 +1,7 @@
 # AI Code Review Assistant
 
 A lightweight code-review app for Python and C# files, built with FastAPI,
-Azure OpenAI structured outputs, Pydantic, and Streamlit. It reports actionable
+GroqCloud structured outputs, Pydantic, and Streamlit. It reports actionable
 bugs, code-quality issues, security concerns, performance improvements, and
 suggested unit tests, with Markdown export.
 
@@ -22,8 +22,9 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set your Azure OpenAI endpoint, API key, and chat deployment. The API version
-defaults to `2024-10-21`. Keep `.env` private; `.env.example` contains
+Set `GROQ_API_KEY` in `.env`. The endpoint and model default to
+`https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`, matching the
+Customer Support AI Agent project. Keep `.env` private; `.env.example` contains
 placeholders only.
 
 ## Run

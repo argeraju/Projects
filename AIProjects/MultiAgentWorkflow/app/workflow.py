@@ -5,7 +5,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from app.config import AzureConfigurationError, Settings
+from app.config import GroqConfigurationError, Settings
 from app.models import (
     AnalysisOutput,
     AnalysisRun,
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 class StructuredChatModel(Protocol):
-    def with_structured_output(self, schema: type[BaseModel]) -> Any: ...
+    def with_structured_output(self, schema: type[BaseModel], method: str) -> Any: ...
 
 
 class WorkflowState(TypedDict):
@@ -32,22 +32,30 @@ class WorkflowExecutionError(RuntimeError):
 
 
 def _create_chat_model(settings: Settings):
-    settings.require_azure_configuration()
-    from langchain_openai import AzureChatOpenAI
+    settings.require_groq_configuration()
+    from langchain_openai import ChatOpenAI
 
-    return AzureChatOpenAI(
-        azure_endpoint=settings.azure_endpoint,
-        api_key=settings.azure_api_key,
-        azure_deployment=settings.chat_deployment,
-        api_version=settings.azure_api_version,
+    return ChatOpenAI(
+        model=settings.groq_model,
+        base_url=settings.groq_api_base_url,
+        api_key=settings.groq_api_key,
         temperature=0,
     )
 
 
 def build_workflow(chat_model: StructuredChatModel):
-    research_model = chat_model.with_structured_output(ResearchOutput)
-    analysis_model = chat_model.with_structured_output(AnalysisOutput)
-    review_model = chat_model.with_structured_output(ReviewOutput)
+    research_model = chat_model.with_structured_output(
+        ResearchOutput,
+        method="function_calling",
+    )
+    analysis_model = chat_model.with_structured_output(
+        AnalysisOutput,
+        method="function_calling",
+    )
+    review_model = chat_model.with_structured_output(
+        ReviewOutput,
+        method="function_calling",
+    )
 
     def research_agent(state: WorkflowState) -> dict[str, ResearchOutput]:
         try:
@@ -142,12 +150,12 @@ def analyze_document(text: str, settings: Settings | None = None) -> AnalysisRun
         raise ValueError("The document must contain non-whitespace text.")
     try:
         model = _create_chat_model(settings or Settings.from_env())
-    except AzureConfigurationError:
+    except GroqConfigurationError:
         raise
     except Exception as error:
-        logger.exception("Could not initialize Azure OpenAI")
+        logger.exception("Could not initialize Groq")
         raise WorkflowExecutionError(
-            "The Azure OpenAI model could not be initialized."
+            "The Groq model could not be initialized."
         ) from error
     result = build_workflow(model).invoke(
         {

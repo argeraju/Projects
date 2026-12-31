@@ -8,7 +8,7 @@ NO_ANSWER = "I couldn't find relevant information in the uploaded documents to a
 
 
 def _get_embeddings(settings: Settings):
-    settings.require_azure_configuration()
+    settings.require_embedding_configuration()
     from langchain_openai import AzureOpenAIEmbeddings
 
     return AzureOpenAIEmbeddings(
@@ -31,14 +31,13 @@ def get_vector_store(settings: Settings):
 
 
 def get_chat_model(settings: Settings):
-    settings.require_azure_configuration()
-    from langchain_openai import AzureChatOpenAI
+    settings.require_groq_configuration()
+    from langchain_openai import ChatOpenAI
 
-    return AzureChatOpenAI(
-        azure_deployment=settings.chat_deployment,
-        azure_endpoint=settings.azure_endpoint,
-        api_key=settings.azure_api_key,
-        api_version=settings.azure_api_version,
+    return ChatOpenAI(
+        model=settings.groq_model,
+        base_url=settings.groq_api_base_url,
+        api_key=settings.groq_api_key,
         temperature=0,
     )
 

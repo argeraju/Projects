@@ -102,16 +102,16 @@ def test_review_rejects_source_over_character_limit():
     assert response.status_code == 413
 
 
-def test_review_returns_service_unavailable_without_azure_configuration(monkeypatch):
-    from app.config import AzureConfigurationError
+def test_review_returns_service_unavailable_without_groq_configuration(monkeypatch):
+    from app.config import GroqConfigurationError
 
     monkeypatch.setattr(api.Settings, "from_env", lambda: object())
 
     def missing_configuration(*_):
-        raise AzureConfigurationError("Set the required Azure OpenAI settings.")
+        raise GroqConfigurationError("Set the required Groq settings.")
 
     monkeypatch.setattr(api, "review_code", missing_configuration)
     response = client.post("/review", files={"file": ("main.py", b"print('safe')")})
 
     assert response.status_code == 503
-    assert "Azure OpenAI settings" in response.json()["detail"]
+    assert "Groq settings" in response.json()["detail"]

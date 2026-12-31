@@ -1,4 +1,4 @@
-from openai import AzureOpenAI, OpenAIError
+from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
 
 from app.config import Settings
@@ -23,21 +23,20 @@ use the exact uploaded file name supplied by the user.
 
 
 class ReviewExecutionError(RuntimeError):
-    """Raised when Azure OpenAI cannot produce a usable review."""
+    """Raised when Groq cannot produce a usable review."""
 
 
 def review_code(source: str, filename: str, settings: Settings) -> ReviewReport:
-    settings.require_azure_configuration()
+    settings.require_groq_configuration()
     line_count = len(source.splitlines())
 
     try:
-        client = AzureOpenAI(
-            azure_endpoint=settings.azure_endpoint,
-            api_key=settings.azure_api_key,
-            api_version=settings.azure_api_version,
+        client = OpenAI(
+            base_url=settings.groq_api_base_url,
+            api_key=settings.groq_api_key,
         )
         completion = client.beta.chat.completions.parse(
-            model=settings.chat_deployment,
+            model=settings.groq_model,
             temperature=0,
             response_format=ReviewReport,
             messages=[
@@ -56,20 +55,20 @@ def review_code(source: str, filename: str, settings: Settings) -> ReviewReport:
         )
     except (OpenAIError, ValidationError) as error:
         raise ReviewExecutionError(
-            "Azure OpenAI could not complete the code review."
+            "Groq could not complete the code review."
         ) from error
 
     if not completion.choices:
-        raise ReviewExecutionError("Azure OpenAI returned no review choices.")
+        raise ReviewExecutionError("Groq returned no review choices.")
 
     report = completion.choices[0].message.parsed
     if report is None:
-        raise ReviewExecutionError("Azure OpenAI returned no structured review.")
+        raise ReviewExecutionError("Groq returned no structured review.")
 
     for finding in report.findings:
         if finding.line_number is not None and finding.line_number > line_count:
             raise ReviewExecutionError(
-                "Azure OpenAI returned a finding with an invalid line number."
+                "Groq returned a finding with an invalid line number."
             )
 
     findings = [

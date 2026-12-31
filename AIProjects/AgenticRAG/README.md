@@ -1,9 +1,9 @@
 # Agentic RAG Document Assistant
 
 A local document-question-answering application built with FastAPI, LangChain,
-ChromaDB, Azure OpenAI, Streamlit, and RAGAS. Upload PDF and DOCX files, index
-their text as chunks, ask grounded questions, inspect source references, and
-evaluate an answer against an expected answer.
+ChromaDB, GroqCloud, Azure OpenAI embeddings, Streamlit, and RAGAS. Upload PDF
+and DOCX files, index their text as chunks, ask grounded questions, inspect
+source references, and evaluate an answer against an expected answer.
 
 ## Features
 
@@ -29,10 +29,14 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set your Azure OpenAI endpoint and key, plus the names of chat and embedding
-deployments available in your Azure resource. `AZURE_OPENAI_API_VERSION` defaults
-to `2024-10-21`. The app does not need credentials for `/health`, but document
-indexing, question answering, and evaluation do.
+Set `GROQ_API_KEY` to your GroqCloud API key. The Groq endpoint and model default
+to `https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`, matching the
+Customer Support AI Agent project. Azure OpenAI is used only for document
+embeddings; set its endpoint, key, and embedding deployment as well.
+`AZURE_OPENAI_API_VERSION` defaults to `2024-10-21`. The app does not need
+credentials for `/health`, but indexing, question answering, and evaluation
+require Azure embedding credentials. Question answering and evaluation also
+require Groq credentials.
 
 Optional settings:
 

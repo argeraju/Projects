@@ -1,13 +1,13 @@
 # AI-Powered SQL Assistant
 
-A small text-to-SQL demo built with FastAPI, Azure OpenAI, SQLAlchemy, SQLite,
+A small text-to-SQL demo built with FastAPI, GroqCloud, SQLAlchemy, SQLite,
 SQLGlot, and Streamlit. The sample sales database contains customers,
 products, orders, and order items.
 
 ## Safety and behavior
 
 - Reads table and column metadata dynamically from the local database.
-- Uses Azure OpenAI function calling to generate one SQLite query and a simple
+- Uses GroqCloud function calling to generate one SQLite query and a simple
   explanation.
 - Parses SQL with SQLGlot and accepts only a single `SELECT` query that
   references known database tables.
@@ -32,11 +32,11 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, and
-`AZURE_OPENAI_DEPLOYMENT` in `.env`. The API version defaults to
-`2024-06-01`. The database path defaults to `data/sales.db`; override it with
-`SQL_ASSISTANT_DATABASE_PATH` if needed. The sample database is created and
-seeded on API startup. Never commit real credentials.
+Set `GROQ_API_KEY` in `.env`. The endpoint and model default to
+`https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`, matching the
+Customer Support AI Agent project. The database path defaults to
+`data/sales.db`; override it with `SQL_ASSISTANT_DATABASE_PATH` if needed. The
+sample database is created and seeded on API startup. Never commit real credentials.
 
 ## Run
 
