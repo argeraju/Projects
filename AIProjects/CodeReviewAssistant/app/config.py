@@ -26,9 +26,17 @@ class Settings:
     groq_api_key: str | None
     groq_api_base_url: str
     groq_model: str
+    request_timeout_seconds: float = 60.0
+    max_retries: int = 2
 
     @classmethod
     def from_env(cls) -> "Settings":
+        request_timeout = float(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "60"))
+        max_retries = int(os.getenv("AI_MAX_RETRIES", "2"))
+        if request_timeout < 1:
+            raise ValueError("AI_REQUEST_TIMEOUT_SECONDS must be at least 1.")
+        if max_retries < 0:
+            raise ValueError("AI_MAX_RETRIES must be non-negative.")
         return cls(
             groq_api_key=os.getenv("GROQ_API_KEY"),
             groq_api_base_url=os.getenv(
@@ -36,6 +44,8 @@ class Settings:
                 "https://api.groq.com/openai/v1",
             ),
             groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            request_timeout_seconds=request_timeout,
+            max_retries=max_retries,
         )
 
     def require_groq_configuration(self) -> None:

@@ -1,4 +1,5 @@
 import logging
+import time
 from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -12,6 +13,23 @@ from app.rag import answer_question, ingest_document
 
 logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="Agentic RAG Document Assistant")
+
+
+@app.middleware("http")
+async def add_request_context(request, call_next):
+    request_id = request.headers.get("x-request-id") or str(uuid4())
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["x-request-id"] = request_id
+    logging.getLogger("app.request").info(
+        "request completed method=%s path=%s status=%s latency_ms=%.2f request_id=%s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+        request_id,
+    )
+    return response
 
 
 class QuestionRequest(BaseModel):

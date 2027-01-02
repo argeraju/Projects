@@ -1,0 +1,11 @@
+[
+  {
+    "user_message": "Show me customer CUST-1001.",
+    "expected_tool": "get_customer_details"
+  },
+  {
+    "user_message": "Create a support ticket for CUST-1001 about a headset that is not working.",
+    "expected_tool": "create_support_ticket",
+    "requires_confirmation": true
+  }
+]

@@ -1,6 +1,8 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 from typing import Any
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StrictBool
@@ -26,6 +28,23 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="AI SQL Assistant", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def add_request_context(request, call_next):
+    request_id = request.headers.get("x-request-id") or str(uuid4())
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["x-request-id"] = request_id
+    logging.getLogger("app.request").info(
+        "request completed method=%s path=%s status=%s latency_ms=%.2f request_id=%s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+        request_id,
+    )
+    return response
 
 
 class GenerateRequest(BaseModel):

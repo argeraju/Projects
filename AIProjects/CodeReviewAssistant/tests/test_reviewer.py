@@ -89,6 +89,8 @@ def test_review_uses_structured_output_and_trusts_supplied_filename(monkeypatch)
     assert client_options == {
         "base_url": "https://api.groq.com/openai/v1",
         "api_key": "test-key",
+        "timeout": 60.0,
+        "max_retries": 2,
     }
     assert fake_client.completions.arguments["model"] == "openai/gpt-oss-120b"
     assert fake_client.completions.arguments["response_format"] is ReviewReport

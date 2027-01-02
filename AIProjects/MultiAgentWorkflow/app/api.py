@@ -1,4 +1,6 @@
 import logging
+import time
+from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
@@ -12,6 +14,23 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="LangGraph Multi-Agent Document Workflow")
 MAX_DOCUMENT_BYTES = 1_000_000
 MAX_DOCUMENT_CHARACTERS = 100_000
+
+
+@app.middleware("http")
+async def add_request_context(request, call_next):
+    request_id = request.headers.get("x-request-id") or str(uuid4())
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["x-request-id"] = request_id
+    logging.getLogger("app.request").info(
+        "request completed method=%s path=%s status=%s latency_ms=%.2f request_id=%s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+        request_id,
+    )
+    return response
 
 
 @app.get("/health")

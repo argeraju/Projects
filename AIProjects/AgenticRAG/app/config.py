@@ -38,18 +38,26 @@ class Settings:
     azure_api_key: str | None
     azure_api_version: str
     embedding_deployment: str | None
+    request_timeout_seconds: float = 60.0
+    max_retries: int = 2
 
     @classmethod
     def from_env(cls) -> "Settings":
         chunk_size = int(os.getenv("RAG_CHUNK_SIZE", "1000"))
         chunk_overlap = int(os.getenv("RAG_CHUNK_OVERLAP", "150"))
         retrieval_k = int(os.getenv("RAG_RETRIEVAL_K", "4"))
+        request_timeout = float(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "60"))
+        max_retries = int(os.getenv("AI_MAX_RETRIES", "2"))
         if chunk_size < 1:
             raise ValueError("RAG_CHUNK_SIZE must be greater than zero.")
         if chunk_overlap < 0 or chunk_overlap >= chunk_size:
             raise ValueError("RAG_CHUNK_OVERLAP must be non-negative and smaller than RAG_CHUNK_SIZE.")
         if retrieval_k < 1:
             raise ValueError("RAG_RETRIEVAL_K must be greater than zero.")
+        if request_timeout < 1:
+            raise ValueError("AI_REQUEST_TIMEOUT_SECONDS must be at least 1.")
+        if max_retries < 0:
+            raise ValueError("AI_MAX_RETRIES must be non-negative.")
 
         data_dir = Path(os.getenv("RAG_DATA_DIR", str(PROJECT_ROOT / "data")))
         if not data_dir.is_absolute():
@@ -70,6 +78,8 @@ class Settings:
             azure_api_key=os.getenv("AZURE_OPENAI_API_KEY"),
             azure_api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21"),
             embedding_deployment=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT"),
+            request_timeout_seconds=request_timeout,
+            max_retries=max_retries,
         )
 
     @property

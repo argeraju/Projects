@@ -138,4 +138,6 @@ def test_agent_configures_groq_openai_client(monkeypatch):
     assert client_options == {
         "base_url": config.GROQ_API_BASE_URL,
         "api_key": "test-key",
+        "timeout": 60.0,
+        "max_retries": 2,
     }

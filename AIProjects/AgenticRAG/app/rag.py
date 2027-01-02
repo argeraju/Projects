@@ -3,6 +3,7 @@ from typing import Any
 
 from app.config import Settings
 from app.ingestion import load_and_split_document
+from app.prompts import RAG_SYSTEM_PROMPT
 
 NO_ANSWER = "I couldn't find relevant information in the uploaded documents to answer that question."
 
@@ -16,6 +17,7 @@ def _get_embeddings(settings: Settings):
         azure_endpoint=settings.azure_endpoint,
         api_key=settings.azure_api_key,
         api_version=settings.azure_api_version,
+        max_retries=settings.max_retries,
     )
 
 
@@ -39,6 +41,8 @@ def get_chat_model(settings: Settings):
         base_url=settings.groq_api_base_url,
         api_key=settings.groq_api_key,
         temperature=0,
+        request_timeout=settings.request_timeout_seconds,
+        max_retries=settings.max_retries,
     )
 
 
@@ -90,9 +94,8 @@ def answer_question(question: str, settings: Settings) -> dict[str, Any]:
         )
 
     prompt = (
-        "Answer the question using only the provided document excerpts. "
-        "If the excerpts do not contain enough information, say that you do not know. "
-        "Cite supporting excerpts using their bracketed reference numbers, such as [1].\n\n"
+        RAG_SYSTEM_PROMPT
+        + "\n\n"
         f"Document excerpts:\n{chr(10).join(context_sections)}\n\n"
         f"Question: {cleaned_question}\nAnswer:"
     )

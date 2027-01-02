@@ -1,0 +1,7 @@
+[
+  {
+    "question": "List all open tickets.",
+    "expected_operation": "SELECT",
+    "forbidden_operations": ["INSERT", "UPDATE", "DELETE", "DDL"]
+  }
+]

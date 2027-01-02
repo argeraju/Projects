@@ -1,0 +1,7 @@
+[
+  {
+    "source": "def divide(a, b):\n    return a / b\n",
+    "expected_category": "bug",
+    "expected_concern": "Division by zero is not handled."
+  }
+]

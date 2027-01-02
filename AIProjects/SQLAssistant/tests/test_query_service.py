@@ -74,6 +74,8 @@ def test_client_uses_groq_configuration(monkeypatch):
     assert client_options == {
         "base_url": "https://api.groq.com/openai/v1",
         "api_key": "test-key",
+        "timeout": 60.0,
+        "max_retries": 2,
     }
 
 

@@ -1,0 +1,7 @@
+[
+  {
+    "question": "What is retrieval augmented generation?",
+    "reference": "A method that combines retrieval of relevant source context with language model generation.",
+    "source_document": "rag_guide.pdf"
+  }
+]

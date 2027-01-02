@@ -5,6 +5,7 @@ from typing import Any
 from openai import OpenAI
 
 from app import config
+from app.prompts import SUPPORT_SYSTEM_PROMPT
 from app.tools import dispatch_tool
 
 logger = logging.getLogger(__name__)
@@ -94,6 +95,8 @@ class SupportAgent:
             client = OpenAI(
                 base_url=config.GROQ_API_BASE_URL,
                 api_key=config.GROQ_API_KEY,
+                timeout=config.AI_REQUEST_TIMEOUT_SECONDS,
+                max_retries=config.AI_MAX_RETRIES,
             )
         self.client = client
 
@@ -147,18 +150,7 @@ class SupportAgent:
         messages = [
             {
                 "role": "system",
-                "content": (
-                    "You are a customer support assistant. Always use the conversation "
-                    "history as context. Never ask for a customer ID or issue again if "
-                    "it already appears in an earlier user or assistant message. "
-                    "Extract CUST-1001-style IDs and the issue description from context "
-                    "before asking a clarifying question. Use tools for customer, "
-                    "product, and ticket data. If CUST-1001 is mentioned, call "
-                    "get_customer_details without asking the user to repeat it. "
-                    "For headset issues, preserve the issue as a concise support ticket "
-                    "description such as 'Headset is not working'. Never claim a ticket "
-                    "was created until the user explicitly confirms it."
-                ),
+                "content": SUPPORT_SYSTEM_PROMPT,
             },
         ]
         if conversation_history:

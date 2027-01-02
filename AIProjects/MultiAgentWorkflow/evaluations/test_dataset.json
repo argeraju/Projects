@@ -1,0 +1,7 @@
+[
+  {
+    "source": "Contoso moved its annual audit from June to September.",
+    "expected_fact": "Contoso moved its annual audit from June to September.",
+    "supported": true
+  }
+]

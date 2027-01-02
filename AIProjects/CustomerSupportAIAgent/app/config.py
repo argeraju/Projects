@@ -25,3 +25,5 @@ GROQ_API_BASE_URL = os.getenv(
     "https://api.groq.com/openai/v1",
 )
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+AI_REQUEST_TIMEOUT_SECONDS = float(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "60"))
+AI_MAX_RETRIES = int(os.getenv("AI_MAX_RETRIES", "2"))
